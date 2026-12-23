@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đấu Trường Web Cơ Bản - Ôn Tập Siêu Tốc</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 55%, #020617);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng kính mờ hiện đại */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Hiệu ứng lật thẻ 3D cho Flashcard */
+        .perspective {
+            perspective: 1200px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Animation nhẹ nhàng */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* Canvas pháo giấy phủ toàn màn hình */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-4 sm:p-6">
+
+    <!-- Canvas cho hiệu ứng pháo giấy -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Header cố định nhỏ gọn -->
+    <header class="w-full max-w-3xl flex items-center justify-between mb-4 z-10">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHome()">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 text-lg font-black">
+                &lt;/&gt;
+            </div>
+            <span class="font-bold text-sm sm:text-base tracking-tight text-slate-100 hidden sm:inline">Đấu Trường Web</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Nút bật/tắt âm thanh -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95" title="Bật/Tắt âm thanh">
+                <span id="soundIcon">🔊</span>
+                <span id="soundLabel" class="hidden sm:inline">Âm thanh: Bật</span>
+            </button>
+
+            <!-- Nút về trang chủ (chỉ hiện khi không ở Welcome) -->
+            <button id="homeBtn" onclick="goHome()" class="hidden px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition active:scale-95">
+                🏠 Trang chủ
+            </button>
+        </div>
+    </header>
+
+    <!-- Container chính -->
+    <main class="w-full max-w-3xl flex-1 flex flex-col justify-center z-10">
+
+        <!-- 1. MÀN HÌNH CHÀO MỪNG (WELCOME SCREEN) -->
+        <section id="welcomeScreen" class="glass-card rounded-3xl p-6 sm:p-10 text-center animate-pop">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs sm:text-sm font-semibold mb-5 animate-float">
+                🚀 Ôn Tập Siêu Tốc - Chinh Phục 40%
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-purple-300 mb-3 leading-tight">
+                Đấu Trường Web Cơ Bản
+            </h1>
+
+            <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-7 leading-relaxed">
+                Vừa chơi vừa ôn nhanh <strong>HTML, CSS & JavaScript</strong> bằng tình huống thực tế vui nhộn. Khởi động 3 phút trước khi bước vào bài kiểm tra 40% nhé!
+            </p>
+
+            <!-- Ô nhập tên -->
+            <div class="max-w-sm mx-auto mb-7 text-left">
+                <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 ml-1">
+                    Tên hiển thị của bạn
+                </label>
+                <input id="playerNameInput" type="text" maxlength="25" placeholder="Ví dụ: Minh Dev Tập Sự..." 
+                    class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-slate-700 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 outline-none text-white placeholder-slate-500 text-sm sm:text-base transition" />
+            </div>
+
+            <!-- Chọn chế độ chơi -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto mb-6">
+                <button onclick="startQuiz()" class="group relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-left shadow-xl shadow-indigo-900/40 transition-all hover:-translate-y-1 active:scale-98">
+                    <div class="text-2xl mb-2">⚡</div>
+                    <div class="font-bold text-lg text-white">Thử Thách 15 Câu</div>
+                    <div class="text-indigo-100/85 text-xs sm:text-sm mt-1">Đếm ngược 15s/câu • Combo Streak • Pháo giấy</div>
+                </button>
+
+                <button onclick="startFlashcards()" class="group p-5 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/60 hover:border-cyan-400/50 text-left shadow-lg transition-all hover:-translate-y-1 active:scale-98">
+                    <div class="text-2xl mb-2">🗂️</div>
+                    <div class="font-bold text-lg text-cyan-300">Ôn Tập Flashcard</div>
+                    <div class="text-slate-300 text-xs sm:text-sm mt-1">Lật thẻ 3D ghi nhớ nhanh các khái niệm cốt lõi</div>
+                </button>
+            </div>
+
+            <!-- Nút tắt dẫn thẳng sang bài kiểm tra -->
+            <div class="pt-4 border-t border-slate-700/60">
+                <a href="https://forms.gle/7cR3tQbVPVvoUerH6" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-emerald-400 hover:text-emerald-300 transition">
+                    <span>📝 Đã tự tin? Vào thẳng bài kiểm tra 40% chính thức</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- 2. MÀN HÌNH CHƠI TRẮC NGHIỆM (QUIZ GAME) -->
+        <section id="quizScreen" class="hidden glass-card rounded-3xl p-5 sm:p-8 animate-pop">
+            <!-- Thanh thông số trên cùng -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="questionCounter" class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-slate-200">
+                        Câu 1 / 15
+                    </span>
+                    <span id="categoryBadge" class="px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-semibold">
+                        HTML
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Streak -->
+                    <div class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1">
+                        <span>🔥</span>
+                        <span id="streakDisplay">0</span>
+                    </div>
+                    <!-- Score -->
+                    <div class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-1">
+                        <span>⭐</span>
+                        <span id="scoreDisplay">0</span>
+                    </div>
+                    <!-- Timer -->
+                    <div id="timerBox" class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs sm:text-sm font-bold flex items-center gap-1 min-w-[60px] justify-center">
+                        <span>⏱️</span>
+                        <span id="timerDisplay">15s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh tiến trình -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-6">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500 transition-all duration-300" style="width: 6.6%"></div>
+            </div>
+
+            <!-- Câu hỏi -->
+            <h2 id="questionText" class="text-lg sm:text-2xl font-bold text-white leading-snug mb-6">
+                Đang tải câu hỏi...
+            </h2>
+
+            <!-- Danh sách 4 đáp án -->
+            <div id="optionsContainer" class="grid grid-cols-1 gap-3 mb-5">
+                <!-- Các nút đáp án được render bằng JS -->
+            </div>
+
+            <!-- Khung giải thích (Feedback) -->
+            <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 border mb-5 animate-pop">
+                <div id="feedbackTitle" class="font-bold text-sm sm:text-base mb-1 flex items-center gap-2"></div>
+                <p id="feedbackText" class="text-slate-200 text-xs sm:text-sm leading-relaxed"></p>
+            </div>
+
+            <!-- Nút câu tiếp theo -->
+            <div class="flex justify-end">
+                <button id="nextBtn" onclick="nextQuestion()" class="hidden px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-900/40 transition active:scale-95 flex items-center gap-2">
+                    <span id="nextBtnText">Câu tiếp theo</span>
+                    <span>→</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. MÀN HÌNH FLASHCARD -->
+        <section id="flashcardScreen" class="hidden glass-card rounded-3xl p-5 sm:p-8 animate-pop">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-white">Ôn Tập Flashcard</h2>
+                    <p class="text-slate-400 text-xs sm:text-sm">Chạm vào thẻ để lật xem giải thích nhanh</p>
+                </div>
+                <span id="fcCounter" class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-cyan-300">
+                    1 / 8
+                </span>
+            </div>
+
+            <!-- Thẻ lật 3D -->
+            <div class="perspective w-full h-64 sm:h-72 mb-6 cursor-pointer" onclick="flipCurrentCard()">
+                <div id="flashcardElement" class="flip-card w-full h-full">
+                    <div class="flip-card-inner">
+                        <!-- Mặt trước -->
+                        <div class="flip-card-front bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-indigo-500/40 p-6 flex flex-col items-center justify-center text-center shadow-2xl">
+                            <span id="fcFrontTag" class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-4">
+                                KHÁI NIỆM
+                            </span>
+                            <div id="fcFrontText" class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                                HTML - CSS - JS
+                            </div>
+                            <span class="text-slate-400 text-xs mt-6 flex items-center gap-1">
+                                👆 Nhấn để xem câu trả lời
+                            </span>
+                        </div>
+                        <!-- Mặt sau -->
+                        <div class="flip-card-back bg-gradient-to-br from-indigo-900/95 to-purple-900/95 border-2 border-cyan-400/50 p-6 flex flex-col items-center justify-center text-center shadow-2xl">
+                            <span class="px-3 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3">
+                                GIẢI THÍCH DỄ NHỚ
+                            </span>
+                            <div id="fcBackText" class="text-sm sm:text-lg font-medium text-slate-100 leading-relaxed max-w-lg">
+                                Nội dung giải thích ở đây
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Điều khiển Flashcard -->
+            <div class="flex items-center justify-between gap-3">
+                <button onclick="prevFlashcard()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition active:scale-95">
+                    ← Thẻ trước
+                </button>
+                <button onclick="flipCurrentCard()" class="px-4 py-3 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-semibold text-sm transition active:scale-95">
+                    🔄 Lật thẻ
+                </button>
+                <button onclick="nextFlashcard()" class="px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition active:scale-95">
+                    Thẻ tiếp →
+                </button>
+            </div>
+
+            <div class="mt-6 pt-5 border-t border-slate-700/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <button onclick="startQuiz()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm transition">
+                    ⚡ Vào Thử Thách 15 Câu
+                </button>
+                <a href="https://forms.gle/7cR3tQbVPVvoUerH6" target="_blank" rel="noopener noreferrer"
+                    class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-sm transition">
+                    📝 Làm bài kiểm tra 40%
+                </a>
+            </div>
+        </section>
+
+        <!-- 4. MÀN HÌNH KẾT QUẢ (RESULT SCREEN) -->
+        <section id="resultScreen" class="hidden glass-card rounded-3xl p-6 sm:p-10 text-center animate-pop">
+            <div id="resultEmoji" class="text-6xl mb-3 animate-float">🏆</div>
+            <p class="text-indigo-300 text-xs sm:text-sm font-bold uppercase tracking-widest mb-1">
+                Hoàn thành thử thách!
+            </p>
+            <h2 id="resultRank" class="text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-300 mb-2">
+                Chiến Binh Frontend
+            </h2>
+            <p id="resultGreeting" class="text-slate-300 text-sm sm:text-base max-w-md mx-auto mb-7">
+                Làm tốt lắm! Bạn đã sẵn sàng chinh phục bài kiểm tra 40%.
+            </p>
+
+            <!-- Lưới thống kê -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto mb-8">
+                <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px] sm:text-xs font-semibold uppercase mb-1">Điểm số</div>
+                    <div id="finalScore" class="text-2xl sm:text-3xl font-black text-emerald-400">0</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px] sm:text-xs font-semibold uppercase mb-1">Số câu đúng</div>
+                    <div id="finalCorrect" class="text-2xl sm:text-3xl font-black text-cyan-400">0/15</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px] sm:text-xs font-semibold uppercase mb-1">Combo max</div>
+                    <div id="finalStreak" class="text-2xl sm:text-3xl font-black text-amber-400">0</div>
+                </div>
+            </div>
+
+            <!-- Các nút hành động -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-lg mx-auto">
+                <button onclick="startQuiz()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm sm:text-base transition active:scale-95">
+                    🔄 Chơi lại
+                </button>
+                <a href="https://forms.gle/7cR3tQbVPVvoUerH6" target="_blank" rel="noopener noreferrer"
+                    class="w-full sm:flex-1 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-emerald-900/40 transition active:scale-95 flex items-center justify-center gap-2">
+                    <span>📝 Làm bài kiểm tra 40% chính thức</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer nhỏ -->
+    <footer class="w-full max-w-3xl text-center mt-5 text-[11px] sm:text-xs text-slate-500 z-10">
+        Chúc các bạn ôn tập vui vẻ và đạt điểm cao! 💻✨
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU CÂU HỎI (NGÂN HÀNG 20 CÂU, MỖI VÁN LẤY 15 CÂU NGẪU NHIÊN)
+        // ==========================================
+        const QUESTION_BANK = [
+            {
+                category: 'Kiến thức Web',
+                q: 'Nếu ví việc xây một trang web như xây ngôi nhà, bộ ba HTML – CSS – JavaScript lần lượt là gì?',
+                options: [
+                    'HTML là khung tường, CSS là sơn & nội thất, JS là điện nước tự động',
+                    'HTML là lớp sơn, CSS là tường gạch, JS là mái nhà',
+                    'Cả 3 đều chỉ để trang trí cho đẹp',
+                    'HTML là điện nước, CSS là khung tường, JS là bản vẽ'
+                ],
+                answer: 0,
+                feedback: 'Chuẩn bài! HTML tạo khung nội dung, CSS làm đẹp giao diện, còn JavaScript giúp trang web "sống" và tương tác được.'
+            },
+            {
+                category: 'Kiến thức Web',
+                q: 'Trong lập trình Web, "Frontend" có nghĩa là gì?',
+                options: [
+                    'Tất cả những gì người dùng nhìn thấy và tương tác trên màn hình',
+                    'Cơ sở dữ liệu lưu mật khẩu người dùng',
+                    'Dây cáp mạng nối từ máy tính tới modem wifi',
+                    'Phần mềm diệt virus bảo vệ server'
+                ],
+                answer: 0,
+                feedback: 'Chính xác! Frontend là mặt tiền của website: màu sắc, nút bấm, hình ảnh, chữ viết.'
+            },
+            {
+                category: 'Kiến thức Web',
+                q: 'Trang web mở trên điện thoại vẫn gọn gàng, chữ to rõ, không bị tràn màn hình gọi là kỹ thuật gì?',
+                options: [
+                    'Responsive Web Design (Thiết kế đáp ứng)',
+                    'Dark Mode (Chế độ tối)',
+                    'Copy-Paste Design',
+                    'Zoom-in Web'
+                ],
+                answer: 0,
+                feedback: 'Đúng rồi! Responsive giúp website tự động co giãn mượt mà trên điện thoại, máy tính bảng và laptop.'
+            },
+            {
+                category: 'HTML',
+                q: 'Bạn muốn đặt một tiêu đề TO NHẤT, nổi bật nhất cho bài viết. Bạn gọi thẻ nào ra?',
+                options: ['<h1>', '<h6>', '<head>', '<big>'],
+                answer: 0,
+                feedback: 'Tuyệt vời! Tiêu đề HTML đi từ <h1> (to & quan trọng nhất) giảm dần đến <h6> (nhỏ nhất).'
+            },
+            {
+                category: 'HTML',
+                q: 'Nội dung hiển thị cho người dùng đọc trên trang web nằm ở đâu?',
+                options: ['Trong thẻ <body>', 'Trong thẻ <head>', 'Ngoài thẻ <html>', 'Ở cả hai đều như nhau'],
+                answer: 0,
+                feedback: 'Chính xác! <body> là phần thân chứa mọi thứ bạn nhìn thấy. Còn <head> là "bộ não" chứa thông tin cài đặt ẩn.'
+            },
+            {
+                category: 'HTML',
+                q: 'Muốn tạo một đường link bấm vào để nhảy sang YouTube, bạn viết thẻ nào đúng?',
+                options: [
+                    '<a href="https://youtube.com">Xem</a>',
+                    '<link src="https://youtube.com">Xem</link>',
+                    '<p url="https://youtube.com">Xem</p>',
+                    '<go to="https://youtube.com">Xem</go>'
+                ],
+                answer: 0,
+                feedback: 'Đúng rồi! Chữ "a" viết tắt của Anchor (mỏ neo), đi kèm thuộc tính href để chỉ đường dẫn đích.'
+            },
+            {
+                category: 'HTML',
+                q: 'Khi chèn ảnh bằng <img>, lỡ đường dẫn ảnh bị lỗi thì thuộc tính nào hiện chữ thay thế để cứu nguy?',
+                options: ['alt', 'src', 'backup', 'error'],
+                answer: 0,
+                feedback: 'Chuẩn! "alt" (alternative text) hiển thị dòng mô tả khi ảnh lỗi và rất tốt cho người khiếm thị cũng như SEO.'
+            },
+            {
+                category: 'HTML',
+                q: 'Muốn liệt kê danh sách bằng các dấu chấm tròn (không đánh số thứ tự), dùng cặp thẻ nào?',
+                options: ['<ul> và <li>', '<ol> và <li>', '<list> và <item>', '<p> và <br>'],
+                answer: 0,
+                feedback: 'Đúng! <ul> (Unordered List) là danh sách dấu chấm tròn, còn <ol> (Ordered List) mới là đánh số 1, 2, 3.'
+            },
+            {
+                category: 'HTML',
+                q: 'Để gõ mật khẩu ra các dấu chấm tròn bí mật trong <form>, ta dùng input type nào?',
+                options: ['type="password"', 'type="secret"', 'type="hidden"', 'type="text"'],
+                answer: 0,
+                feedback: 'Quá dễ! type="password" tự động che ký tự để không ai nhìn trộm được mật khẩu.'
+            },
+            {
+                category: 'HTML',
+                q: 'Thẻ <div> được mệnh danh là "cái hộp vạn năng" trong HTML vì sao?',
+                options: [
+                    'Vì nó dùng để gom nhóm các phần tử lại cho dễ bố cục và trang trí',
+                    'Vì nó tự động đổi màu cầu vồng',
+                    'Vì nó làm web tải nhanh gấp đôi',
+                    'Vì có nó thì không cần dùng CSS'
+                ],
+                answer: 0,
+                feedback: 'Đúng rồi! <div> giúp chia trang web thành các khối (Header, Sidebar, Content, Footer) gọn gàng.'
+            },
+            {
+                category: 'HTML',
+                q: 'Cách viết ghi chú (comment) trong file HTML mà KHÔNG hiện lên màn hình người dùng là gì?',
+                options: [
+                    '<!-- Đây là ghi chú -->',
+                    '// Đây là ghi chú',
+                    '/* Đây là ghi chú */',
+                    '# Đây là ghi chú'
+                ],
+                answer: 0,
+                feedback: 'Chuẩn! Ghi chú HTML bắt đầu bằng <!-- và kết thúc bằng -->.'
+            },
+            {
+                category: 'CSS',
+                q: 'Muốn đổi màu chữ đoạn văn thành màu đỏ, thuộc tính CSS nào sau đây đúng?',
+                options: ['color: red;', 'text-color: red;', 'font-color: red;', 'background-color: red;'],
+                answer: 0,
+                feedback: 'Nhớ kỹ nhé! Trong CSS chỉ ghi ngắn gọn là "color" thôi, không có "text-color" đâu.'
+            },
+            {
+                category: 'CSS',
+                q: 'Trong CSS, ký hiệu dấu chấm (.) và dấu thăng (#) dùng để chọn cặp đôi nào?',
+                options: [
+                    'Dấu chấm (.) cho class, dấu thăng (#) cho id',
+                    'Dấu chấm (.) cho id, dấu thăng (#) cho class',
+                    'Cả hai đều giống hệt nhau',
+                    'Dấu chấm cho màu chữ, dấu thăng cho cỡ chữ'
+                ],
+                answer: 0,
+                feedback: 'Mẹo dễ nhớ: Class dùng chung cho nhiều phần tử (như lớp học), còn ID là duy nhất (như số CCCD).'
+            },
+            {
+                category: 'CSS',
+                q: 'Chữ trong nút bấm bị dính sát viền hộp. Dùng thuộc tính nào để tạo "khoảng thở" BÊN TRONG hộp?',
+                options: ['padding', 'margin', 'border', 'gap'],
+                answer: 0,
+                feedback: 'Chuẩn bài! Nhớ thần chú: "Trong Padding – Ngoài Margin". Padding là lớp đệm bên trong từ chữ ra đến viền.'
+            },
+            {
+                category: 'CSS',
+                q: 'Hai khung ảnh nằm dính sát nhau quá. Dùng thuộc tính nào để đẩy chúng cách xa nhau (BÊN NGOÀI)?',
+                options: ['margin', 'padding', 'width', 'font-size'],
+                answer: 0,
+                feedback: 'Tuyệt vời! Margin tạo khoảng cách đẩy bên ngoài giữa các phần tử với nhau.'
+            },
+            {
+                category: 'CSS',
+                q: 'Muốn bo tròn 4 góc của tấm ảnh hoặc nút bấm cho mềm mại hiện đại, dùng thuộc tính nào?',
+                options: ['border-radius', 'corner-round', 'box-circle', 'line-height'],
+                answer: 0,
+                feedback: 'Đúng! Đặc biệt border-radius: 50% có thể biến một tấm ảnh vuông thành hình tròn xoe làm avatar.'
+            },
+            {
+                category: 'CSS',
+                q: 'Để đổi màu nút bấm ngay khi người dùng di chuột lướt qua, ta dùng hậu tố gì trong CSS?',
+                options: [':hover', ':click', ':touch', ':fly'],
+                answer: 0,
+                feedback: 'Chính xác! Ví dụ button:hover { background: blue; } tạo hiệu ứng tương tác rất mượt.'
+            },
+            {
+                category: 'CSS',
+                q: 'Muốn xếp 3 thẻ sản phẩm nằm ngang hàng nhau đều đẹp cực nhàn, "vũ khí" nào của CSS được ưa chuộng nhất?',
+                options: ['display: flex; (Flexbox)', 'text-align: left;', 'font-weight: bold;', 'position: static;'],
+                answer: 0,
+                feedback: 'Quá chuẩn! Flexbox giúp căn chỉnh và xếp hàng ngang/dọc cực kỳ linh hoạt.'
+            },
+            {
+                category: 'JavaScript',
+                q: 'Lệnh JavaScript nào bật lên hộp thoại thông báo "Chào mừng bạn!" ngay trên màn hình?',
+                options: ['alert("Chào mừng bạn!");', 'message("Chào mừng bạn!");', 'popup("Chào mừng bạn!");', 'say("Chào mừng bạn!");'],
+                answer: 0,
+                feedback: 'Chuẩn! alert() là người bạn đầu tiên của hầu hết mọi người khi làm quen với JavaScript.'
+            },
+            {
+                category: 'JavaScript',
+                q: 'Lệnh nào giúp lập trình viên "in ngầm" thông tin kiểm tra lỗi trong tab Console (bấm F12)?',
+                options: ['console.log()', 'print.screen()', 'alert()', 'document.show()'],
+                answer: 0,
+                feedback: 'Đúng rồi! console.log() giúp kiểm tra code mà không làm phiền người dùng trên giao diện chính.'
+            },
+            {
+                category: 'JavaScript',
+                q: 'Trong JavaScript, để tạo biến có giá trị THAY ĐỔI được sau này, ta dùng từ khóa nào?',
+                options: ['let (hoặc var)', 'const', 'change', 'box'],
+                answer: 0,
+                feedback: 'Chính xác! "let" dùng cho giá trị có thể thay đổi, còn "const" dùng cho hằng số không đổi được.'
+            },
+            {
+                category: 'JavaScript',
+                q: 'Đoạn code `if (diem >= 5) { alert("Đậu"); } else { alert("Thi lại"); }` thể hiện tư duy nào?',
+                options: [
+                    'Câu lệnh điều kiện (Nếu... thì... ngược lại...)',
+                    'Vòng lặp vô tận',
+                    'Tạo bảng dữ liệu',
+                    'Chỉnh màu nền trang web'
+                ],
+                answer: 0,
+                feedback: 'Tuyệt vời! Cấu trúc if-else giúp trang web biết "suy nghĩ" và đưa ra quyết định.'
+            },
+            {
+                category: 'JavaScript',
+                q: 'Khi muốn trang web làm gì đó đúng vào lúc người dùng BẤM CHUỘT vào nút, hành động đó gọi là gì?',
+                options: ['Một sự kiện (Click Event)', 'Một biến số (Variable)', 'Một kiểu chữ (Font)', 'Một lỗi hệ thống (Bug)'],
+                answer: 0,
+                feedback: 'Chính xác! JavaScript lắng nghe các sự kiện (click, gõ phím, cuộn trang...) để phản hồi lại người dùng.'
+            }
+        ];
+
+        // ==========================================
+        // 2. DỮ LIỆU FLASHCARD (8 THẺ CỐT LÕI)
+        // ==========================================
+        const FLASHCARDS = [
+            {
+                tag: 'Bộ Ba Quyền Lực',
+                front: 'HTML – CSS – JS',
+                back: 'Ví như xây nhà: HTML là khung tường gạch (nội dung), CSS là lớp sơn và nội thất (làm đẹp), còn JavaScript là hệ thống điện nước tự động (tương tác).'
+            },
+            {
+                tag: 'HTML Cơ Bản',
+                front: '<head> vs <body>',
+                back: '<head> là "bộ não" chứa cài đặt ẩn (tiêu đề tab, link CSS). <body> là phần thân chứa toàn bộ nội dung hiển thị cho người dùng đọc.'
+            },
+            {
+                tag: 'CSS Selector',
+                front: 'class (.) vs id (#)',
+                back: 'Class (dấu chấm .) dùng chung cho NHIỀU phần tử (như lớp học). ID (dấu thăng #) chỉ dành riêng cho MỘT phần tử duy nhất (như số CCCD).'
+            },
+            {
+                tag: 'CSS Box Model',
+                front: 'padding vs margin',
+                back: 'Nhớ thần chú: "Trong Padding – Ngoài Margin". Padding đẩy khoảng cách BÊN TRONG từ chữ ra viền. Margin đẩy khoảng cách BÊN NGOÀI giữa 2 hộp.'
+            },
+            {
+                tag: 'CSS Layout',
+                front: 'display: flex;',
+                back: 'Vũ khí Flexbox hiện đại giúp bạn xếp các thẻ, nút bấm, hình ảnh nằm ngang hàng hoặc căn giữa cực kỳ nhanh gọn.'
+            },
+            {
+                tag: 'HTML Link & Ảnh',
+                front: '<a href="..."> & <img alt="...">',
+                back: 'Thẻ <a> dùng thuộc tính href để tạo đường dẫn. Thẻ <img> dùng thuộc tính alt để hiện chữ mô tả nếu ảnh bị lỗi tải.'
+            },
+            {
+                tag: 'JavaScript Cơ Bản',
+                front: 'let vs const',
+                back: '"let" tạo biến có thể thay đổi giá trị về sau (như điểm số, số mạng). "const" tạo hằng số cố định không cho gán lại.'
+            },
+            {
+                tag: 'JavaScript Tương Tác',
+                front: 'Event (Sự kiện)',
+                back: 'Là những hành động người dùng tác động lên web như bấm chuột (click), rê chuột (hover), gõ phím... giúp JS biết lúc nào cần chạy code.'
+            }
+        ];
+
+        // ==========================================
+        // 3. ÂM THANH VUI NHỘN (WEB AUDIO API)
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playCorrectSound() {
+            playTone(523.25, 0.12, 'triangle', 0);     // C5
+            playTone(659.25, 0.12, 'triangle', 0.08);  // E5
+            playTone(783.99, 0.22, 'triangle', 0.16);  // G5
+        }
+
+        function playWrongSound() {
+            playTone(220, 0.18, 'sawtooth', 0);
+            playTone(175, 0.28, 'sawtooth', 0.12);
+        }
+
+        function playVictorySound() {
+            playTone(523.25, 0.15, 'triangle', 0);
+            playTone(659.25, 0.15, 'triangle', 0.1);
+            playTone(783.99, 0.15, 'triangle', 0.2);
+            playTone(1046.5, 0.45, 'triangle', 0.3);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+        }
+
+        // ==========================================
+        // 4. HIỆU ỨNG PHÁO GIẤY (CANVAS CONFETTI)
+        // ==========================================
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiAnimId = null;
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti() {
+            const colors = ['#6366f1', '#22d3ee', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
+            confettiPieces = [];
+            for (let i = 0; i < 120; i++) {
+                confettiPieces.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * -confettiCanvas.height * 0.5,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 4 + 2.5,
+                    speedX: (Math.random() - 0.5) * 3,
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 8
+                });
+            }
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let alive = false;
+            confettiPieces.forEach(p => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rotation += p.rotSpeed;
+                if (p.y < confettiCanvas.height + 20) alive = true;
+
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rotation * Math.PI) / 180);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                cCtx.restore();
+            });
+            if (alive) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        // ==========================================
+        // 5. QUẢN LÝ TRẠNG THÁI & ĐIỀU HƯỚNG MÀN HÌNH
+        // ==========================================
+        let playerName = 'Học viên';
+        let quizQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let timerInterval = null;
+        let timeLeft = 15;
+        let answered = false;
+        let fcIndex = 0;
+
+        function showScreen(screenId) {
+            ['welcomeScreen', 'quizScreen', 'flashcardScreen', 'resultScreen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const homeBtn = document.getElementById('homeBtn');
+            if (screenId === 'welcomeScreen') {
+                homeBtn.classList.add('hidden');
+            } else {
+                homeBtn.classList.remove('hidden');
+            }
+        }
+
+        function goHome() {
+            stopTimer();
+            showScreen('welcomeScreen');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // ==========================================
+        // 6. LOGIC TRÒ CHƠI TRẮC NGHIỆM (QUIZ)
+        // ==========================================
+        function startQuiz() {
+            const inputName = document.getElementById('playerNameInput').value.trim();
+            if (inputName) playerName = inputName;
+
+            // Chọn 15 câu ngẫu nhiên và xáo trộn vị trí đáp án
+            quizQuestions = shuffleArray(QUESTION_BANK).slice(0, 15).map(item => {
+                const mappedOptions = item.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === item.answer
+                }));
+                return {
+                    ...item,
+                    shuffledOptions: shuffleArray(mappedOptions)
+                };
+            });
+
+            currentIndex = 0;
+            score = 0;
+            correctCount = 0;
+            streak = 0;
+            maxStreak = 0;
+
+            updateStatsUI();
+            showScreen('quizScreen');
+            loadQuestion();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('streakDisplay').textContent = streak;
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizQuestions[currentIndex];
+            const total = quizQuestions.length;
+
+            document.getElementById('questionCounter').textContent = `Câu ${currentIndex + 1} / ${total}`;
+            document.getElementById('categoryBadge').textContent = q.category;
+            document.getElementById('questionText').textContent = q.q;
+            document.getElementById('progressBar').style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+            // Ẩn feedback & nút tiếp theo
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+
+            // Render các nút đáp án
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-slate-800/85 hover:bg-slate-700/90 border border-slate-700 hover:border-indigo-400/60 text-slate-100 text-sm sm:text-base font-medium transition-all flex items-center gap-3 active:scale-[0.99]';
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-center text-xs font-bold text-indigo-300 shrink-0">${letters[idx]}</span>
+                    <span class="flex-1 leading-snug">${opt.text}</span>
+                `;
+                btn.onclick = () => selectAnswer(idx, btn);
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            stopTimer();
+            timeLeft = 15;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timerDisplay');
+            const box = document.getElementById('timerBox');
+            display.textContent = `${timeLeft}s`;
+
+            if (timeLeft <= 5) {
+                box.className = 'px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs sm:text-sm font-bold flex items-center gap-1 min-w-[60px] justify-center animate-pulse';
+            } else {
+                box.className = 'px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs sm:text-sm font-bold flex items-center gap-1 min-w-[60px] justify-center';
+            }
+        }
+
+        function selectAnswer(selectedIdx, clickedBtn) {
+            if (answered) return;
+            answered = true;
+            stopTimer();
+
+            const q = quizQuestions[currentIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            const isCorrect = q.shuffledOptions[selectedIdx].isCorrect;
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-700/90', 'hover:border-indigo-400/60');
+                if (q.shuffledOptions[idx].isCorrect) {
+                    btn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100 text-sm sm:text-base font-semibold flex items-center gap-3';
+                }
+            });
+
+            if (isCorrect) {
+                playCorrectSound();
+                correctCount++;
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                // Điểm cơ bản 100 + thưởng tốc độ + thưởng streak
+                const pointsEarned = 100 + (timeLeft * 5) + ((streak - 1) * 20);
+                score += pointsEarned;
+                showFeedback(true, `Chính xác! +${pointsEarned} điểm ${streak >= 2 ? `(Combo x${streak} 🔥)` : ''}`, q.feedback);
+            } else {
+                playWrongSound();
+                streak = 0;
+                clickedBtn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-rose-500/20 border-2 border-rose-400 text-rose-100 text-sm sm:text-base font-semibold flex items-center gap-3 animate-shake';
+                showFeedback(false, 'Chưa chính xác rồi!', q.feedback);
+            }
+
+            updateStatsUI();
+            showNextButton();
+        }
+
+        function handleTimeOut() {
+            if (answered) return;
+            answered = true;
+            playWrongSound();
+            streak = 0;
+
+            const q = quizQuestions[currentIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (q.shuffledOptions[idx].isCorrect) {
+                    btn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100 text-sm sm:text-base font-semibold flex items-center gap-3';
+                }
+            });
+
+            updateStatsUI();
+            showFeedback(false, 'Hết giờ mất rồi! ⏰', q.feedback);
+            showNextButton();
+        }
+
+        function showFeedback(isSuccess, title, text) {
+            const box = document.getElementById('feedbackBox');
+            const titleEl = document.getElementById('feedbackTitle');
+            const textEl = document.getElementById('feedbackText');
+
+            box.className = isSuccess
+                ? 'rounded-2xl p-4 sm:p-5 border border-emerald-400/40 bg-emerald-500/10 mb-5 animate-pop'
+                : 'rounded-2xl p-4 sm:p-5 border border-rose-400/40 bg-rose-500/10 mb-5 animate-pop';
+
+            titleEl.className = isSuccess
+                ? 'font-bold text-sm sm:text-base mb-1 text-emerald-300 flex items-center gap-2'
+                : 'font-bold text-sm sm:text-base mb-1 text-rose-300 flex items-center gap-2';
+
+            titleEl.textContent = (isSuccess ? '✅ ' : '💡 ') + title;
+            textEl.textContent = text;
+            box.classList.remove('hidden');
+        }
+
+        function showNextButton() {
+            const nextBtn = document.getElementById('nextBtn');
+            const nextBtnText = document.getElementById('nextBtnText');
+            nextBtnText.textContent = (currentIndex === quizQuestions.length - 1) ? 'Xem kết quả' : 'Câu tiếp theo';
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < quizQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            stopTimer();
+            showScreen('resultScreen');
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalCorrect').textContent = `${correctCount}/${quizQuestions.length}`;
+            document.getElementById('finalStreak').textContent = maxStreak;
+
+            const ratio = correctCount / quizQuestions.length;
+            let emoji = '💪';
+            let rank = 'Tập Sự Tiềm Năng';
+            let greeting = `Khởi động tốt đấy ${playerName}! Lật thêm vài thẻ Flashcard nữa là tự tin 100% làm bài kiểm tra 40% rồi.`;
+
+            if (ratio >= 0.85) {
+                emoji = '🏆';
+                rank = 'Bậc Thầy HTML/CSS/JS';
+                greeting = `Quá đỉnh luôn ${playerName} ơi! Bạn nắm kiến thức cơ bản cực chắc, vào làm bài 40% lấy điểm cao thôi nào!`;
+                playVictorySound();
+                launchConfetti();
+            } else if (ratio >= 0.6) {
+                emoji = '🚀';
+                rank = 'Chiến Binh Frontend';
+                greeting = `Rất tốt ${playerName}! Đọc kỹ từng câu như vừa rồi thì bài kiểm tra 40% nằm gọn trong tầm tay bạn.`;
+                playVictorySound();
+                launchConfetti();
+            } else {
+                playCorrectSound();
+            }
+
+            document.getElementById('resultEmoji').textContent = emoji;
+            document.getElementById('resultRank').textContent = rank;
+            document.getElementById('resultGreeting').textContent = greeting;
+        }
+
+        // ==========================================
+        // 7. LOGIC CHẾ ĐỘ FLASHCARD
+        // ==========================================
+        function startFlashcards() {
+            fcIndex = 0;
+            showScreen('flashcardScreen');
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            const card = FLASHCARDS[fcIndex];
+            const el = document.getElementById('flashcardElement');
+            el.classList.remove('flipped');
+
+            setTimeout(() => {
+                document.getElementById('fcCounter').textContent = `${fcIndex + 1} / ${FLASHCARDS.length}`;
+                document.getElementById('fcFrontTag').textContent = card.tag;
+                document.getElementById('fcFrontText').textContent = card.front;
+                document.getElementById('fcBackText').textContent = card.back;
+            }, 120);
+        }
+
+        function flipCurrentCard() {
+            playTone(440, 0.08, 'sine', 0);
+            document.getElementById('flashcardElement').classList.toggle('flipped');
+        }
+
+        function nextFlashcard() {
+            fcIndex = (fcIndex + 1) % FLASHCARDS.length;
+            renderFlashcard();
+        }
+
+        function prevFlashcard() {
+            fcIndex = (fcIndex - 1 + FLASHCARDS.length) % FLASHCARDS.length;
+            renderFlashcard();
+        }
+    </script>
+</body>
+</html>
